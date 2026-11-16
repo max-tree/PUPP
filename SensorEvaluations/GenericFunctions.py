@@ -40,3 +40,22 @@ def create_xy_plot(x, y, color, xLabel, yLabel, figTitle):
     plt.xlabel(xLabel)
     plt.ylabel(yLabel)
     return
+
+def create_x1x2y1y2_plot(x1, x2, y1, y2, xLabel, y1Label, y2Label, fileName):  # x1 and x2 are the same time scale but different dt.
+    fig, ax1 = plt.subplots()
+
+    ax1.plot(x1, y1, color='k')
+    ax1.set_xlabel(xLabel)
+    ax1.set_ylabel(y1Label, color='k')
+    ax1.tick_params(axis='y', labelcolor='k')
+
+    # Create a second y-axis for rainfall
+    ax2 = ax1.twinx()
+    ax2.plot(x2, y2)
+    ax2.set_ylabel(y2Label, color='b')
+    ax2.tick_params(axis='y', labelcolor='b')
+
+    plt.title(fileName)
+    plt.tight_layout()
+    plt.show()
+    return
