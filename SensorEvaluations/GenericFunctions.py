@@ -35,8 +35,12 @@ def create_xy_scatter_plot(x, y, xLabel, yLabel, figTitle):
 
 def create_xy_plot(x, y, color, xLabel, yLabel, figTitle):
     plt.figure(figTitle)
+    plt.rcParams.update({'font.size': 24})
+    plt.title(figTitle)
     plt.title(figTitle)
     plt.plot(x, y, color=color)
+    # plt.xlabel(xLabel, fontsize=24)
+    # plt.ylabel(yLabel, fontsize=24)
     plt.xlabel(xLabel)
     plt.ylabel(yLabel)
     return

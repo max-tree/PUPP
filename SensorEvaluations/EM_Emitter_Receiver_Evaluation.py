@@ -85,27 +85,28 @@ def plot_EMER_breathing_filt():
 
         fs = 1.0/(time[1]-time[0])
         print("fs = ", fs, "Hz")
-        cutoff = 5.0
+        # cutoff = 5.0
+        cutoff = 1.0
         # cutoff = 10.0
         # cutoff = 40.0
         filtered = butter_lowpass_filter(Vout, cutoff, fs)
 
-        if 'Vout2' in headers:
-            Vout2 = df['Vout2'].to_numpy()
-
-            valid = np.isfinite(Vout2)  # remove nans to avoid filter issues
-            Vout2 = Vout2[valid]
-
-            samplesPerAverage = 50.0
-            dt = (time[1]-time[0])/samplesPerAverage
-            print("dt = ", dt)
-            time2 = np.linspace(time[0],time[-1], num=len(Vout2))
-            create_x1x2y1y2_plot(time, time2, filtered, Vout2, "Time (s)", "EM Voltage (V)" , "Heart Beat Voltage (V)", file.name.split('/')[-1])
-            # create_x1x2y1y2_plot(time, time2, Vout, Vout2, "Time (s)", "EM Voltage (V)" , "Heart Beat Voltage (V)", file.name.split('/')[-1])
-        else:
-            # create_xy_scatter_plot(time, Vout, "Time (s)", "Voltage (V)" , file.name.split('/')[-1])
-            create_xy_plot(time, Vout, "cyan", "Time (s)", "Voltage (V)" , file.name.split('/')[-1])
-            create_xy_plot(time, filtered, "k", "Time (s)", "Voltage (V)" , file.name.split('/')[-1])
+        # if 'Vout2' in headers:
+        #     Vout2 = df['Vout2'].to_numpy()
+        #
+        #     valid = np.isfinite(Vout2)  # remove nans to avoid filter issues
+        #     Vout2 = Vout2[valid]
+        #
+        #     samplesPerAverage = 50.0
+        #     dt = (time[1]-time[0])/samplesPerAverage
+        #     print("dt = ", dt)
+        #     time2 = np.linspace(time[0],time[-1], num=len(Vout2))
+        #     create_x1x2y1y2_plot(time, time2, filtered, Vout2, "Time (s)", "EM Voltage (V)" , "Heart Beat Voltage (V)", file.name.split('/')[-1])
+        #     # create_x1x2y1y2_plot(time, time2, Vout, Vout2, "Time (s)", "EM Voltage (V)" , "Heart Beat Voltage (V)", file.name.split('/')[-1])
+        # else:
+        #     # create_xy_scatter_plot(time, Vout, "Time (s)", "Voltage (V)" , file.name.split('/')[-1])
+        #     # create_xy_plot(time, Vout, "cyan", "Time (s)", "Voltage (V)" , file.name.split('/')[-1])
+        create_xy_plot(time, filtered, "k", "Time (s)", "Voltage (V)" , file.name.split('/')[-1])
 
     plt.show()
     return
@@ -312,8 +313,36 @@ def plot_EMER_FFT_VoutDownsampled():
     plt.show()
 
 
+def paste_event_labels(red_lines, y):
+    ax = plt.gca()
+
+    ax.vlines(
+        red_lines,
+        np.min(y),
+        np.max(y),
+        color="red"
+    )
+
+    # Label each interval at 94% of the axes height.
+    for event_number, (left, right) in enumerate(zip(red_lines[:-1], red_lines[1:]), start=1):
+        midpoint = (left + right) / 2
+
+        ax.text(
+            midpoint,
+            0.94,  # height as a fraction of the plot
+            str(event_number),
+            color="red",
+            fontsize=14,
+            ha="center",  # center number horizontally
+            va="top",
+            transform=ax.get_xaxis_transform()
+        )
+    return
+
+
 def plot_TDMS():
     files = get_files(type="tdms")
+    # files = get_files(type="xlsx")
     for file in files:
         fileName = file.name.split('/')[-1]
         print("FILE: ", fileName)
@@ -321,9 +350,12 @@ def plot_TDMS():
         # Open and read the TDMS file
         with TdmsFile.read(file.name) as tdms_file:
             # Convert the first group to a DataFrame
-            df = tdms_file.groups()[0].as_dataframe()
-            # dt = 0.001  # s. Temporary fix till I figure out how to get it from the tdms file.
-            dt = 0.0001  # s. Temporary fix till I figure out how to get it from the tdms file.
+            if fileName == "AL_subject05_01.tdms":
+                df = tdms_file.groups()[1].as_dataframe()
+            else:
+                df = tdms_file.groups()[0].as_dataframe()
+            dt = 0.001  # s. Temporary fix till I figure out how to get it from the tdms file.
+            # dt = 0.0001  # s. Temporary fix till I figure out how to get it from the tdms file.
             Vout = df.values
             Vout = Vout.reshape(-1,)
             time = np.arange(0.0, dt*len(Vout), dt)
@@ -335,15 +367,20 @@ def plot_TDMS():
             #     print("NaNs detected and removed")
 
 
+            # fs = 1000.0
+            # cutoff = 50.0
+            # filtered = butter_lowpass_filter(Vout, cutoff, fs)
+            # # create_xy_plot(time, Vout, "k", "Time (s)", "Voltage (V)", file.name.split('/')[-1])
+            # create_xy_plot(time, filtered, "r", "Time (s)", "Voltage (V)", file.name.split('/')[-1])
             fs = 1000.0
-            cutoff = 50.0
+            cutoff = 5.0
             filtered = butter_lowpass_filter(Vout, cutoff, fs)
-            # create_xy_plot(time, Vout, "k", "Time (s)", "Voltage (V)", file.name.split('/')[-1])
-            create_xy_plot(time, filtered, "r", "Time (s)", "Voltage (V)", file.name.split('/')[-1])
-            fs = 1000.0
-            cutoff = 20.0
-            filtered = butter_lowpass_filter(Vout, cutoff, fs)
+            filtered = filtered*10**3  # to mV
             create_xy_plot(time, filtered, "k", "Time (s)", "Voltage (V)", file.name.split('/')[-1])
+
+            redLinesX = [0, 20.6, 31.8, 89.2, 102.0, 117.1, 126.7, 156.9 ,163.6, np.max(time)]
+            plt.vlines(redLinesX, np.min(filtered), np.max(filtered), "red")  # AL_subject01_03.tdms
+            paste_event_labels(redLinesX, filtered)
 
     #
     #     if 'Vout2' in headers:
@@ -374,13 +411,21 @@ def plot_tdms_FFT():
 
         # Open and read the TDMS file
         with TdmsFile.read(file.name) as tdms_file:
+            group = tdms_file.groups()[0]
+            channel = group.channels()[0]
+            dt = channel.properties["wf_increment"]
             # Convert the first group to a DataFrame
             df = tdms_file.groups()[0].as_dataframe()
+            print("dt = ", dt)
             # dt = 0.001  # s. Temporary fix till I figure out how to get it from the tdms file.
-            dt = 0.0001  # s. Temporary fix till I figure out how to get it from the tdms file.
+            # dt = 0.0001  # s. Temporary fix till I figure out how to get it from the tdms file.
+            # dt = 0.00001  # s. Temporary fix till I figure out how to get it from the tdms file.
             Vout = df.values
             Vout = Vout.reshape(-1,)
             time = np.arange(0.0, dt*len(Vout), dt)
+
+            if len(time) > len(Vout):
+                time = time[:-1]
 
         # create_xy_scatter_plot(time, Vout, "Time (s)", "Voltage (V)" , file.name.split('/')[-1])
         create_xy_plot(time, Vout, "k", "Time (s)", "Voltage (V)" , file.name.split('/')[-1] + " Reduce Data to Red")  # plot all
@@ -390,13 +435,15 @@ def plot_tdms_FFT():
         # endIndex = 1990
         # startIndex = 450  # WeightPredictionLayingDown_x_68p8_1__10-23-2026_2-49-PM.lvm
         # endIndex = 1500
-        if fileName == "AL_subject01_02.tdms":
+        if fileName == "AL_subject01_02.tdms" or fileName == "AL_subject02_01.tdms":  # I used these two files as well
+            # as 2_2 below to validate the Eval_boxplot code. The numbers ar eslightly different because the boxplot
+            # code cleans up the FFT some.
             startIndex = 30000
             endIndex = 70000
             # print("NOT HERE")
-        elif fileName == "Breathing_x_subject02_04__11-14-2026_12-28-PM.lvm":
-            startIndex = 300
-            endIndex = -300
+        elif fileName == "AL_subject02_02.tdms":
+            startIndex = 20000
+            endIndex = 50000
             # print("HERE")
 
         else:
@@ -404,11 +451,11 @@ def plot_tdms_FFT():
             endIndex = -1
         create_xy_plot(time[startIndex:endIndex], Vout[startIndex:endIndex], "r", "Time (s)", "Voltage (V)" , file.name.split('/')[-1]+ " Reduce Data to Red")  # plot cuts
 
-        fs = 1000.0
-        cutoff = 20.0
-        filtered = butter_lowpass_filter(Vout, cutoff, fs)
-        create_xy_plot(time, filtered, "k", "Time (s)", "Voltage (V)", file.name.split('/')[-1])
-        Vout = filtered
+        # fs = 100000.0
+        # cutoff = 20000.0
+        # filtered = butter_lowpass_filter(Vout, cutoff, fs)
+        # create_xy_plot(time, filtered, "k", "Time (s)", "Voltage (V)", file.name.split('/')[-1])
+        # # Vout = filtered
 
         signal = Vout[startIndex:endIndex]
         fft_signal = fft(signal)
@@ -425,14 +472,26 @@ def plot_tdms_FFT():
 
     plt.show()
 
+
+def breathing_box_plot():
+    breathingRates = np.array([])
+    # bring in .lvm files
+    # pick section of data to perform FFT on
+    # Perform FFT on each file
+    # Pick out the breathing peak of the FFT data.
+    # Save breathing frequency
+    # Do it again for .tdms files.
+    return
+
+
 def main():
     print("Hello EM World")
     # plot_EMER()
     # plot_EMER_breathing_filt()
     # plot_EMER_FFT()  # meant for laying down data or at least involves a body of some kind.
     # plot_EMER_FFT_VoutDownsampled()
-    # plot_TDMS()
-    plot_tdms_FFT()
+    plot_TDMS()
+    # plot_tdms_FFT()
 
 if __name__ == "__main__":
     main()
